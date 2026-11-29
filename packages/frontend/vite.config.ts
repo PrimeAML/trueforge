@@ -1,10 +1,11 @@
-import react from '@vitejs/plugin-react';
 import path from 'node:path';
+import react from '@vitejs/plugin-react';
 import type { Plugin, ProxyOptions } from 'vite';
 import { defaultClientConditions, defineConfig } from 'vite';
 import { compression } from 'vite-plugin-compression2';
 // Maintained ESM fork of vite-plugin-monaco-editor (works with Vite 6 ESM config).
 import monacoEditorPlugin from 'vite-plugin-monaco-editor-esm';
+import { primeAmlBrandPlugin } from './src/brand/plugin';
 
 const SERVER = process.env.VITE_SERVER_URL ?? 'http://localhost:8790';
 const PORT = Number(process.env.FRONTEND_PORT ?? 3000);
@@ -46,6 +47,8 @@ function shellBaseTokenPlugin(): Plugin {
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? './' : '/',
   plugins: [
+    // In-memory PrimeAML layer. Upstream UI files stay untouched on disk.
+    primeAmlBrandPlugin(),
     react(),
     monacoEditorPlugin({
       // monaco-editor 0.56+ remaps `./*` → `./esm/vs/*.js`, so the plugin's

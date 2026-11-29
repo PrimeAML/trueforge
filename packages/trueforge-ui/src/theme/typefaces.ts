@@ -12,6 +12,7 @@ export const TYPEFACE_IDS = [
   'lato',
   'noto-sans',
   'open-sans',
+  'primeaml',
   'source-sans-3',
 ] as const;
 
@@ -111,6 +112,12 @@ const TYPEFACE_CATALOG: readonly TypefaceOption[] = [
     stylesheetHref: googleFontsCss('family=Open+Sans:ital,wght@0,300..800;1,300..800'),
   },
   {
+    id: 'primeaml',
+    label: 'PrimeAML',
+    fontFamily: `Inter, Helvetica, ${SYSTEM_SANS}`,
+    stylesheetHref: googleFontsCss('family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900'),
+  },
+  {
     id: 'source-sans-3',
     label: 'Source Sans 3',
     fontFamily: `"Source Sans 3", ${SYSTEM_SANS}`,
@@ -144,8 +151,8 @@ export function getTypefaceMonoFontFamily(option: TypefaceOption): string {
   return option.monoFontFamily ?? SYSTEM_MONO;
 }
 
-/** Brand default — matches the `trueforge` preset until the user picks another. */
-export const DEFAULT_TYPEFACE_ID: TypefaceId = 'ibm-plex-sans';
+/** Brand default for this host — BackOffice uses Inter. */
+export const DEFAULT_TYPEFACE_ID: TypefaceId = 'primeaml';
 
 export function typefaceMenuLabel(option: TypefaceOption): string {
   return option.id === DEFAULT_TYPEFACE_ID ? `${option.label} (Default)` : option.label;

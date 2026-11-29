@@ -44,11 +44,11 @@ export type ThemeContextValue = {
   setTheme: (mode: ThemeMode) => void;
   /**
    * User-chosen UI typeface from Settings → Appearance.
-   * `null` means IBM Plex Sans (brand default) until the user picks another face.
+   * `null` means the default typeface until the user picks another face.
    */
   typefaceId: TypefaceId | null;
   setTypeface: (id: TypefaceId) => void;
-  /** Clears the stored typeface preference so IBM Plex Sans returns. */
+  /** Clears the stored typeface preference so the default face returns. */
   resetTypeface: () => void;
   /** Partial: `theme.brand` is optional, so consumers fall back to SDK defaults. */
   brand: Partial<BrandConfig>;
@@ -216,7 +216,7 @@ export function ThemeProvider({ theme, children }: { theme?: ThemeConfig; childr
     return {
       ...tokensToStyle({
         ...resolvePresetTokens(theme?.preset, mode),
-        // IBM Plex Sans (or the user’s pick) overlays every preset; host tokens still win.
+        // Default typeface (or the user’s pick) overlays every preset; host tokens still win.
         fontFamily: typeface.fontFamily,
         ...theme?.tokens,
       }),

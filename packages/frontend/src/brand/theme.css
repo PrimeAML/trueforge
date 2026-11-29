@@ -1,0 +1,185 @@
+/*
+ * AMS BackOffice surfaces (style.bundle.css). ThemeProvider writes preset
+ * colors as inline styles, so per-mode values use !important.
+ * Primary actions are flat #1B84FF, matching .btn-primary rather than a gradient.
+ */
+
+body {
+  color: #071437;
+  background: #fcfcfc;
+}
+
+.harness-primary-gradient button.bg-primary-button-bg,
+.harness-primary-gradient .auth-screen-button {
+  background-image: none;
+  box-shadow: none;
+}
+
+.harness-primary-gradient[data-theme='light'] aside.bg-sidebar-bg button.bg-primary-button-bg {
+  box-shadow: none;
+}
+
+.auth-screen-logo {
+  height: 2.25rem;
+  width: auto;
+  max-width: 14rem;
+}
+
+.aui-theme-root {
+  --color-indigo-50: #f9f9f9;
+  --color-indigo-100: #e9f3ff;
+  --color-indigo-200: #d1e6ff;
+  --color-indigo-500: #1b84ff;
+  --approval-banner-border: #1b84ff;
+  --approval-banner-accent: #1b84ff;
+}
+
+.aui-theme-root[data-theme='light'] {
+  --sidebar-bg: #ffffff !important;
+  --sidebar-text: #252f4a !important;
+  --topbar-bg: #ffffff !important;
+  --primary-bg: #fcfcfc !important;
+  --secondary-bg: #f9f9f9 !important;
+  --border: #f1f1f4 !important;
+  --input-box-bg: #ffffff !important;
+  --input-border: #f1f1f4 !important;
+  --text-primary: #071437 !important;
+  --text-secondary: #99a1b7 !important;
+  --card-bg: #ffffff !important;
+  --dropdown-selected-item-bg: #e9f3ff !important;
+  --dropdown-selected-item-text: #071437 !important;
+  --user-message-bg: #e9f3ff !important;
+  --user-message-text: #071437 !important;
+  --assistant-message-bg: #f9f9f9 !important;
+  --assistant-message-text: #071437 !important;
+  --primary-button-bg: #1b84ff !important;
+  --primary-button-hover: #056ee9 !important;
+  --primary-button-text: #ffffff !important;
+  --secondary-button-bg: #f1f1f4 !important;
+  --secondary-button-hover: #f9f9f9 !important;
+  --secondary-button-text: #252f4a !important;
+  --ghost-button-hover: #f9f9f9 !important;
+  --ghost-button-text: #252f4a !important;
+  --success-bg: #17c653 !important;
+  --success-text: #ffffff !important;
+  --failure-bg: #f8285a !important;
+  --failure-text: #ffffff !important;
+  --warning-bg: #f6c000 !important;
+  --warning-text: #071437 !important;
+  --focus-ring: #1b84ff !important;
+  --shadow-color: #071437 !important;
+  --scrollbar-thumb: #dbdfe9 !important;
+  --approval-banner-bg: #e9f3ff !important;
+  --approval-banner-fg: #056ee9 !important;
+}
+
+.aui-theme-root[data-theme='dark'] {
+  --sidebar-bg: #1c1c21 !important;
+  --sidebar-text: #dbdfe9 !important;
+  --topbar-bg: #1c1c21 !important;
+  --primary-bg: #1c1c21 !important;
+  --secondary-bg: #1b1c22 !important;
+  --border: #26272f !important;
+  --input-box-bg: #15171c !important;
+  --input-border: #26272f !important;
+  --text-primary: #f5f5f5 !important;
+  --text-secondary: #636674 !important;
+  --card-bg: #1b1c22 !important;
+  --dropdown-selected-item-bg: #172331 !important;
+  --dropdown-selected-item-text: #f5f5f5 !important;
+  --user-message-bg: #172331 !important;
+  --user-message-text: #f5f5f5 !important;
+  --assistant-message-bg: #1b1c22 !important;
+  --assistant-message-text: #f5f5f5 !important;
+  --primary-button-bg: #006ae6 !important;
+  --primary-button-hover: #107eff !important;
+  --primary-button-text: #ffffff !important;
+  --secondary-button-bg: #1a1a1a !important;
+  --secondary-button-hover: #26272f !important;
+  --secondary-button-text: #f5f5f5 !important;
+  --ghost-button-hover: #1b1c22 !important;
+  --ghost-button-text: #dbdfe9 !important;
+  --success-bg: #00a261 !important;
+  --success-text: #ffffff !important;
+  --failure-bg: #e42855 !important;
+  --failure-text: #ffffff !important;
+  --warning-bg: #c59a00 !important;
+  --warning-text: #ffffff !important;
+  --focus-ring: #006ae6 !important;
+  --shadow-color: #000000 !important;
+  --scrollbar-thumb: #464852 !important;
+  --color-indigo-500: #006ae6;
+  --approval-banner-bg: #172331 !important;
+  --approval-banner-fg: #76b5ff !important;
+  --approval-banner-border: #006ae6 !important;
+  --approval-banner-accent: #006ae6 !important;
+}
+
+.aui-theme-root:not(.dark) .aui-chat-history-heading {
+  color: #b5b5c3;
+}
+
+/* BackOffice active row: pale primary fill and primary text, not a solid pill. */
+.aui-theme-root:not(.dark) .aui-shell-nav-selected,
+.aui-theme-root:not(.dark) .aui-shell-nav-selected:hover {
+  background-color: #e9f3ff !important;
+  border: 0 !important;
+  color: #1b84ff !important;
+  box-shadow: none !important;
+}
+
+/* BackOffice dark active row: charcoal fill, light text. */
+.aui-theme-root.dark .aui-shell-nav-selected,
+.aui-theme-root.dark .aui-shell-nav-selected:hover {
+  background-color: #2c2c33 !important;
+  border: 0 !important;
+  color: #f5f5f5 !important;
+  box-shadow: none !important;
+}
+
+/* Expanded rail shows only the wordmark. The mark stays for the collapsed rail. */
+.primeaml-brand-word {
+  display: none;
+  height: 2.1875rem;
+  width: auto;
+  max-width: 11.5rem;
+}
+
+.primeaml-brand-mark {
+  display: block;
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
+
+[data-slot='aui_app-rail'][data-collapsed='false'] .primeaml-brand,
+.aui-mobile-nav-drawer .primeaml-brand {
+  height: 2.1875rem !important;
+  width: auto !important;
+  max-width: 11.5rem;
+}
+
+[data-slot='aui_app-rail'][data-collapsed='false'] .primeaml-brand-mark,
+.aui-mobile-nav-drawer .primeaml-brand-mark {
+  display: none !important;
+}
+
+[data-slot='aui_app-rail'][data-collapsed='false'] .primeaml-brand-word,
+.aui-mobile-nav-drawer .primeaml-brand-word {
+  display: block !important;
+}
+
+[data-slot='aui_app-rail'][data-collapsed='false'] .primeaml-brand + span,
+.aui-mobile-nav-drawer .primeaml-brand + span {
+  display: none;
+}
+
+.aui-theme-root img[alt='PrimeAML'] {
+  object-fit: contain;
+}
+
+.primeaml-wordmark {
+  height: 2.25rem;
+  width: auto;
+  max-width: 14rem;
+}
