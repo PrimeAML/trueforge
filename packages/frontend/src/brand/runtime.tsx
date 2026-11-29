@@ -7,6 +7,7 @@ import {
   type WelcomeScreenProps,
 } from '@truefoundry/trueforge-ui';
 import { productName } from './meta';
+import { PrimeAmlSpinner } from './spinner';
 import { brandTheme } from './theme';
 
 let cachedThemeInput: ThemeConfig | undefined;
@@ -40,9 +41,19 @@ export function applyBrandOverrides(overrides: SlotOverrides): SlotOverrides {
   cachedOverrides = {
     ...overrides,
     BrandLogo: PrimeAmlBrandLogo,
+    MessageIndicator: PrimeAmlMessageIndicator,
     ...(WelcomeScreen === undefined ? {} : { WelcomeScreen: BrandedWelcomeScreen(WelcomeScreen) }),
   };
   return cachedOverrides;
+}
+
+function PrimeAmlMessageIndicator({ label = 'Working...', className }: { label?: string; className?: string }) {
+  return (
+    <span role="status" className={['inline-flex items-center gap-1.5 text-sm text-text-secondary', className].filter(Boolean).join(' ')}>
+      <PrimeAmlSpinner size={16} />
+      <span>{label}</span>
+    </span>
+  );
 }
 
 function BrandedWelcomeScreen(WelcomeScreen: NonNullable<SlotOverrides['WelcomeScreen']>) {

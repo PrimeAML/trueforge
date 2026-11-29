@@ -20,6 +20,25 @@ export function buildLoginHref(returnTo: string = UI_BASE_PATH): string {
   return `${AUTH_LOGIN_HREF}?${params.toString()}`;
 }
 
+const LOGIN_AUTO_REDIRECT_KEY = 'trueforge-auto-login';
+
+/**
+ * First unauthenticated landing starts login. A second landing in the same tab
+ * (login sent the browser home because OIDC is off) does not start it again.
+ */
+export function beginLoginRedirect(storage: Pick<Storage, 'getItem' | 'setItem'>): boolean {
+  if (storage.getItem(LOGIN_AUTO_REDIRECT_KEY) === '1') {
+    return false;
+  }
+  storage.setItem(LOGIN_AUTO_REDIRECT_KEY, '1');
+  return true;
+}
+
+/** Drop the bounce guard after a real session or a shown login error. */
+export function clearLoginRedirect(storage: Pick<Storage, 'removeItem'>): void {
+  storage.removeItem(LOGIN_AUTO_REDIRECT_KEY);
+}
+
 export function createAuthAwareFetch(baseFetch: typeof fetch = globalThis.fetch.bind(globalThis)): typeof fetch {
   let redirecting = false;
 

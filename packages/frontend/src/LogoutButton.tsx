@@ -1,8 +1,8 @@
 import { CenteredModal, Icon } from '@truefoundry/trueforge-ui';
 import { useEffect, useState } from 'react';
-import { getCachedIsOidcConnectedSession, isOidcConnectedSession, logout } from './authSession';
+import { getCachedIsOidcConnectedSession, isOidcConnectedSession } from './authSession';
+import { AUTH_LOGOUT_HREF } from './authFetch';
 import './LogoutButton.css';
-import { UI_BASE_PATH } from './publicPath';
 
 /**
  * Icon button next to Settings (via `ShellActionsActionSlot` override).
@@ -42,14 +42,7 @@ export function LogoutButton() {
       return;
     }
     setBusy(true);
-    void logout()
-      .then(() => {
-        // Land on the welcome gate under the UI public path (not site root).
-        window.location.assign(UI_BASE_PATH);
-      })
-      .catch(() => {
-        setBusy(false);
-      });
+    window.location.assign(AUTH_LOGOUT_HREF);
   };
 
   return (

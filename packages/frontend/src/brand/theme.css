@@ -183,3 +183,18 @@ body {
   width: auto;
   max-width: 14rem;
 }
+
+.primeaml-spinner {
+  color: #1b84ff;
+  animation: primeaml-spin 0.7s linear infinite;
+}
+
+.aui-theme-root[data-theme='dark'] .primeaml-spinner {
+  color: #006ae6;
+}
+
+@keyframes primeaml-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,21 +1,17 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { MessageIndicator } from '@/atoms/MessageIndicator.js';
 
-vi.mock('thinking-orbs', () => ({
-  ThinkingOrb: () => <div data-testid="thinking-orb" />,
-}));
-
 describe('MessageIndicator', () => {
-  it('shows ThinkingOrb with Working... and preserves host styling', () => {
+  it('shows a spinner with Working... and preserves host styling', () => {
     render(<MessageIndicator className="host-indicator" />);
 
-    const indicator = screen.getByRole('status');
-    expect(indicator).toHaveTextContent('Working...');
-    expect(indicator).toHaveAttribute('data-slot', 'aui_assistant-message-indicator');
+    const label = screen.getByText('Working...');
+    const indicator = label.closest('[data-slot="aui_assistant-message-indicator"]');
+    expect(indicator).not.toBeNull();
     expect(indicator).toHaveClass('host-indicator');
-    expect(screen.getByText('Working...')).toHaveClass('aui-text-shimmer');
-    expect(screen.getByTestId('thinking-orb')).toBeInTheDocument();
+    expect(label).toHaveClass('aui-text-shimmer');
+    expect(indicator?.querySelector('svg')).not.toBeNull();
   });
 });

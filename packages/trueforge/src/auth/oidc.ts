@@ -3,13 +3,14 @@ import { createRemoteJWKSet, type JWTVerifyGetKey } from 'jose';
 import {
   authorizationCodeGrant,
   buildAuthorizationUrl,
+  buildEndSessionUrl,
   calculatePKCECodeChallenge,
   type Configuration,
   discovery,
   randomPKCECodeVerifier,
   randomState,
 } from 'openid-client';
-import { getPublicBaseUrl, type OIDCConfig } from '../config';
+import { getPublicBaseUrl, getPublicUiBasePath, type OIDCConfig } from '../config';
 import { buildAuthorizationRequestParams, type IdTokenClaims } from './claims';
 import { ID_TOKEN_COOKIE, OAUTH_STATE_COOKIE, setAuthCookie } from './cookies';
 import { assertEmailAllowed } from './emailAllowlist';
@@ -145,4 +146,26 @@ export async function exchangeAuthorizationCode(params: {
     value: idToken,
     maxAgeSeconds: ID_TOKEN_COOKIE_MAX_AGE_SECONDS,
   });
+}
+
+/** Where the IdP should return the browser after it ends its own session. */
+export function loggedOutLandingUrl(): string {
+  const url = new URL(getPublicUiBasePath(), getPublicBaseUrl());
+  url.searchParams.set('logged_out', '1');
+  return url.href;
+}
+
+/**
+ * IdP end-session URL. Throws when discovery has no `end_session_endpoint`,
+ * so the caller can fall back to the local logged-out page.
+ */
+export function buildLogoutRedirect(params: { client: Configuration; idToken: string | undefined }): string {
+  const parameters: Record<string, string> = {
+    client_id: params.client.clientMetadata().client_id,
+    post_logout_redirect_uri: loggedOutLandingUrl(),
+  };
+  if (params.idToken !== undefined) {
+    parameters['id_token_hint'] = params.idToken;
+  }
+  return buildEndSessionUrl(params.client, parameters).href;
 }

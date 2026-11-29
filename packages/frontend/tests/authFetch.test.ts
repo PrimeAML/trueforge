@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { AUTH_LOGIN_HREF, AUTH_LOGOUT_HREF, buildLoginHref, createAuthAwareFetch } from '../src/authFetch';
+import {
+  AUTH_LOGIN_HREF,
+  AUTH_LOGOUT_HREF,
+  beginLoginRedirect,
+  buildLoginHref,
+  clearLoginRedirect,
+  createAuthAwareFetch,
+} from '../src/authFetch';
 import { parseAuthErrorReason } from '../src/authStatusSearch';
 
 describe('buildLoginHref', () => {
@@ -15,6 +22,29 @@ describe('buildLoginHref', () => {
     assert.equal(new URL(href, 'http://example.test').searchParams.get('return_to'), '/trueforge/sessions/abc');
   });
 });
+
+describe('beginLoginRedirect', () => {
+  it('starts login once per stored flag', () => {
+    const storage = memoryStorage();
+    assert.equal(beginLoginRedirect(storage), true);
+    assert.equal(beginLoginRedirect(storage), false);
+    clearLoginRedirect(storage);
+    assert.equal(beginLoginRedirect(storage), true);
+  });
+});
+
+function memoryStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
+  const values = new Map<string, string>();
+  return {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+    removeItem: key => {
+      values.delete(key);
+    },
+  };
+}
 
 describe('createAuthAwareFetch', () => {
   it('passes through non-401 responses', async () => {

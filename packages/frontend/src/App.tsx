@@ -4,7 +4,6 @@ import {
   resolveReasoningEffort,
   ThemeProvider,
   TrueForgeUI,
-  useTheme,
   type AnalyticsConfig,
   type SlotOverrides,
   type ThemeConfig,
@@ -17,9 +16,9 @@ import {
 } from '@truefoundry/trueforge-ui/plugins/trueforge-agent-server-adapter';
 import posthog from 'posthog-js';
 import { useEffect, useMemo, useState } from 'react';
-import { ThinkingOrb } from 'thinking-orbs';
+import { PrimeAmlSpinner } from './brand/spinner';
 import { AuthErrorScreen } from './AuthErrorScreen';
-import { createAuthAwareFetch } from './authFetch';
+import { beginLoginRedirect, buildLoginHref, clearLoginRedirect, createAuthAwareFetch } from './authFetch';
 import { probeSession, type SessionState } from './authSession';
 import { parseAuthErrorReason, shouldShowAuthErrorScreen, stripAuthErrorSearch } from './authStatusSearch';
 import { GetStartedScreen } from './GetStartedScreen';
@@ -73,19 +72,39 @@ const appTheme: ThemeConfig = {
   },
 };
 
+function LoginRedirect() {
+  const [showWelcome, setShowWelcome] = useState(false);
+
+  useEffect(() => {
+    const loggedOut = new URLSearchParams(window.location.search).get('logged_out') === '1';
+    if (loggedOut) {
+      setShowWelcome(true);
+      return;
+    }
+    let startLogin = false;
+    try {
+      startLogin = beginLoginRedirect(sessionStorage);
+    } catch {
+      setShowWelcome(true);
+      return;
+    }
+    if (!startLogin) {
+      setShowWelcome(true);
+      return;
+    }
+    window.location.assign(buildLoginHref(`${window.location.pathname}${window.location.search}`));
+  }, []);
+
+  if (showWelcome) {
+    return <GetStartedScreen />;
+  }
+  return <Loader />;
+}
+
 function Loader() {
-  const { mode } = useTheme();
   return (
     <div className="boot-screen" role="status" aria-label="Loading" aria-live="polite" aria-busy="true">
-      <ThinkingOrb
-        state="connecting"
-        speed={1}
-        theme={mode}
-        paused={false}
-        aria-hidden
-        size={64}
-        style={{ width: '4.5rem', height: '4.5rem' }}
-      />
+      <PrimeAmlSpinner size={28} />
     </div>
   );
 }
@@ -100,8 +119,8 @@ export function App() {
   const [session, setSession] = useState<SessionState | { status: 'checking' }>({ status: 'checking' });
   const [boot, setBoot] = useState<BootState>({ status: 'loading' });
 
-  // Gate boot on a non-redirecting `/me` probe: unauthenticated users see the
-  // welcome screen instead of being bounced to login by the auth-aware fetch.
+  // Gate boot on a non-redirecting `/me` probe. Unauthenticated users are sent
+  // to login; `?error=` still shows the failure screen instead of looping.
   // Probe even when the URL has `?error=` — a replayed callback can leave that
   // query on a session that is still valid.
   useEffect(() => {
@@ -133,6 +152,17 @@ export function App() {
       }),
     );
   }, [session]);
+
+  useEffect(() => {
+    if (session.status !== 'authenticated') {
+      return;
+    }
+    try {
+      clearLoginRedirect(sessionStorage);
+    } catch {
+      // Storage can be blocked; the next login attempt still works.
+    }
+  }, [session.status]);
 
   useEffect(() => {
     if (session.status !== 'authenticated') {
@@ -228,7 +258,7 @@ export function App() {
   if (session.status === 'unauthenticated') {
     return (
       <ThemeProvider theme={appTheme}>
-        <GetStartedScreen />
+        <LoginRedirect />
       </ThemeProvider>
     );
   }

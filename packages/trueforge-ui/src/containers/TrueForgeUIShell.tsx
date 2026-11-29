@@ -5,7 +5,6 @@ import type {
   UseTrueForgeAgentRuntimeOptions,
 } from '@truefoundry/trueforge-assistant-ui-runtime';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ThinkingOrb } from 'thinking-orbs';
 
 import { AnalyticsProvider } from '../analytics/AnalyticsProvider.js';
 import type { AnalyticsConfig } from '../analytics/types.js';
@@ -14,6 +13,7 @@ import { DraftCatalogProvider } from '../atoms/draft/DraftCatalogProvider.js';
 import { DraftSpecPreferenceBridge } from '../atoms/draft/DraftSpecPreferenceBridge.js';
 import { cn } from '../atoms/lib/cn.js';
 import { IS_CREATE_AGENT_METADATA_KEY, isCreateAgentMetadataValue } from '../atoms/lib/sessionCreateAgent.js';
+import { Spinner } from '../atoms/primitives/Spinner.js';
 import { preloadMonaco } from '../atoms/monacoPreload.js';
 import { CurrentUserProvider, type CurrentUser } from '../contexts/CurrentUserContext.js';
 import { WidgetVisibilityProvider } from '../layouts/WidgetVisibilityContext.js';
@@ -28,7 +28,7 @@ import { createSessionListCache, withSessionListCache } from '../server/sessionL
 import { DEFAULT_AGENT_CONFIG, ShellModeProvider, useShellMode, type AgentConfig } from '../server/ShellModeContext.js';
 import type { TrueForgeServerConfig } from '../server/TrueForgeServerConfig.js';
 import type { AgentUIServer, CreateSessionRequest } from '../server/types.js';
-import { SlotsProvider, useThemeMode, type SlotOverrides } from '../theme/SlotsProvider.js';
+import { SlotsProvider, type SlotOverrides } from '../theme/SlotsProvider.js';
 import type { LayoutProp, ThemeConfig } from '../theme/types.js';
 import { getErrorMessage } from '../utils/getErrorMessage.js';
 import { ToasterProvider } from './ToasterContainer.js';
@@ -102,8 +102,6 @@ function LayoutFallback({ className }: { className?: string }) {
 
 /** Shown while a built-in agent UI server resolves. */
 export function ServerInitLoader({ className }: { className?: string }) {
-  // Outside ThemeProvider (Suspense), useThemeMode falls back to light.
-  const themeMode = useThemeMode();
   return (
     <div
       role="status"
@@ -111,19 +109,11 @@ export function ServerInitLoader({ className }: { className?: string }) {
       aria-live="polite"
       aria-busy="true"
       className={cn(
-        'flex h-full min-h-48 w-full flex-1 items-center justify-center bg-primary-bg text-text-secondary',
+        'flex h-full min-h-48 w-full flex-1 items-center justify-center bg-primary-bg text-primary-button-bg',
         className,
       )}
     >
-      <ThinkingOrb
-        state="connecting"
-        speed={1}
-        theme={themeMode}
-        paused={false}
-        aria-hidden
-        size={64}
-        style={{ width: '4.5rem', height: '4.5rem' }}
-      />
+      <Spinner size={28} />
     </div>
   );
 }

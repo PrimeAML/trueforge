@@ -144,6 +144,13 @@ describe('auth router (TrueFoundry mode)', () => {
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe('/signin/external?redirectPath=%2Ftrueforge%2Fsessions%2Fabc');
   });
+
+  it('GET /logout without an IdP returns to the logged-out landing', async () => {
+    const res = await createTestAuthRouter({ oidcClient: undefined }).request('/logout', { redirect: 'manual' });
+
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe('https://harness.example.com/?logged_out=1');
+  });
 });
 
 function json(body: unknown, status = 200): Response {
@@ -219,6 +226,7 @@ describe('auth router (auth enabled)', () => {
         return json({
           issuer: ISSUER,
           authorization_endpoint: `${ISSUER}/authorize`,
+          end_session_endpoint: `${ISSUER}/logout`,
           token_endpoint: `${ISSUER}/token`,
           jwks_uri: `${ISSUER}/jwks`,
           response_types_supported: ['code'],
@@ -527,6 +535,24 @@ describe('auth router (auth enabled)', () => {
     });
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe('/sessions/abc123');
+  });
+
+  it('GET /logout ends the IdP session and clears the local cookie', async () => {
+    const token = await createIdToken();
+    const res = await createTestAuthRouter({ oidcClient }).request('/logout', {
+      method: 'GET',
+      redirect: 'manual',
+      headers: { Cookie: `${ID_TOKEN_COOKIE}=${token}` },
+    });
+
+    expect(res.status).toBe(302);
+    const location = new URL(res.headers.get('location') ?? '');
+    expect(`${location.origin}${location.pathname}`).toBe(`${ISSUER}/logout`);
+    expect(location.searchParams.get('post_logout_redirect_uri')).toBe('https://harness.example.com/?logged_out=1');
+    expect(location.searchParams.get('id_token_hint')).toBe(token);
+    expect(
+      setCookies(res).some(cookie => cookie.startsWith(`${ID_TOKEN_COOKIE}=`) && cookie.includes('Max-Age=0')),
+    ).toBe(true);
   });
 
   it('POST /logout clears id_token even when no cookie is present', async () => {

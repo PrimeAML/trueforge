@@ -3,10 +3,10 @@ import { extractErrorLogFields, isReportableError } from '@truefoundry/trueforge
 import type { Context, MiddlewareHandler } from 'hono';
 import type { Configuration } from 'openid-client';
 import type { Logger } from 'winston';
-import { clearAuthCookie, ID_TOKEN_COOKIE, OAUTH_STATE_COOKIE, readOAuthStateCookie } from '../auth/cookies';
+import { clearAuthCookie, ID_TOKEN_COOKIE, OAUTH_STATE_COOKIE, readIdTokenCookie, readOAuthStateCookie } from '../auth/cookies';
 import { resolveRequestContext } from '../auth/identity';
 import { resolveOidcRequestContext } from '../auth/middleware';
-import { buildLoginAuthorization, exchangeAuthorizationCode } from '../auth/oidc';
+import { buildLoginAuthorization, buildLogoutRedirect, exchangeAuthorizationCode, loggedOutLandingUrl } from '../auth/oidc';
 import { safeReturnTo } from '../auth/safeReturnTo';
 import { getPublicUiBasePath, isTrueFoundryModeEnabled } from '../config';
 import { authLoginRoute, authLogoutRoute, meRoute, oAuthCallbackRoute } from '../routes/authRoutes';
@@ -141,6 +141,24 @@ export function createAuthRouter(params: {
     // Cookie deletion is idempotent, so logout also succeeds when no cookie exists.
     clearAuthCookie({ context: c, name: ID_TOKEN_COOKIE });
     return c.body(null, 204);
+  });
+
+  // Browser logout. Clears the local cookie, then ends the IdP session so the
+  // next visit is not signed back in by the provider's SSO cookie.
+  router.get('/logout', c => {
+    const idToken = readIdTokenCookie({ context: c });
+    clearAuthCookie({ context: c, name: ID_TOKEN_COOKIE });
+    if (params.oidcClient) {
+      try {
+        return c.redirect(buildLogoutRedirect({ client: params.oidcClient, idToken }), 302);
+      } catch (error) {
+        params.logger.error('Failed to build logout URL', {
+          ...extractErrorLogFields(error),
+          reportable_error: { error },
+        });
+      }
+    }
+    return c.redirect(loggedOutLandingUrl(), 302);
   });
 
   const gated = new OpenAPIHono();

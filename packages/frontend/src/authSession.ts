@@ -58,8 +58,7 @@ export async function logout(post: typeof fetch = globalThis.fetch.bind(globalTh
 /**
  * Pre-boot gate: GET `/me` without the 401→login redirect.
  * Any failure (e.g. auth enabled but no session cookie yet) is treated as
- * unauthenticated so the app can render the welcome / "Let's Get Started" screen
- * rather than bouncing to login before the user asks for it.
+ * unauthenticated so the app can send the browser to login.
  */
 export async function probeSession(client: TrueForge = probeClient): Promise<SessionState> {
   try {
