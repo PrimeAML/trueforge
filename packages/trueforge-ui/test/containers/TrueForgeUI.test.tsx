@@ -5,7 +5,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createMockAgentUIServer, createMockCatalog, tenantSessionSharing } from '../server/mockServer.js';
 
-vi.mock('@truefoundry/trueforge-assistant-ui-runtime', () => ({
+vi.mock('@truefoundry/trueforge-assistant-ui-runtime', async importOriginal => ({
+  ...(await importOriginal<typeof import('@truefoundry/trueforge-assistant-ui-runtime')>()),
   trueForgeAttachmentAdapter: {},
   useTrueForgeAgentRuntime: () =>
     useExternalStoreRuntime<ThreadMessageLike>({
@@ -25,7 +26,7 @@ vi.mock('@truefoundry/trueforge-assistant-ui-runtime', () => ({
     loadMore: vi.fn(),
   }),
   useTrueForgeAgentSpec: () => ({
-    agentSpec: { model: { name: 'openai-main/gpt-4.1' } },
+    agentSpec: { model: { type: 'fixed', name: 'openai-main/gpt-4.1' } },
   }),
   useTrueForgeFlushAgentSpec: () => async () => {},
   useTrueForgeAdoptAgentSpec: () => vi.fn(),
@@ -47,7 +48,7 @@ vi.mock('@/plugins/trueforge-agent-server-adapter/index.js', () => ({
         data: {
           sandbox: { enabled: true, environments: { enabled: true } },
           skill: { enabled: true },
-          auto: { status: 'not_configured' },
+          autoModelRouting: { status: 'not_configured' },
           sessionSharing: tenantSessionSharing,
           settings: allSettingsSections(true),
         },
@@ -240,7 +241,7 @@ describe('TrueForgeUI', () => {
         data: {
           sandbox: { enabled: true, environments: { enabled: true } },
           skill: { enabled: true },
-          auto: { status: 'not_configured' },
+          autoModelRouting: { status: 'not_configured' },
           sessionSharing: tenantSessionSharing,
         },
       })
@@ -248,7 +249,7 @@ describe('TrueForgeUI', () => {
         data: {
           sandbox: { enabled: false, environments: { enabled: false } },
           skill: { enabled: false, reason: 'Select Sandbox first' },
-          auto: { status: 'not_configured' },
+          autoModelRouting: { status: 'not_configured' },
           sessionSharing: tenantSessionSharing,
         },
       });
@@ -280,8 +281,8 @@ describe('TrueForgeUI', () => {
       expect(getMcp).toHaveBeenCalledTimes(1);
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tools (1)' }));
-    fireEvent.click(screen.getByRole('button', { name: /Skills/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: /Skills/ }), { key: 'ArrowRight' });
     expect(await screen.findByRole('status')).toHaveTextContent('Select Sandbox first');
   });
 
@@ -859,7 +860,7 @@ describe('SidebarLayout', () => {
               data: {
                 sandbox: { enabled: true, environments: { enabled: true } },
                 skill: { enabled: true },
-                auto: { status: 'not_configured' },
+                autoModelRouting: { status: 'not_configured' },
                 sessionSharing: tenantSessionSharing,
                 settings: allSettingsSections(false),
               },

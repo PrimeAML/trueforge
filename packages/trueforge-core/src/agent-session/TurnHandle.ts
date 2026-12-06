@@ -718,7 +718,10 @@ export class TurnHandle<TTransaction = never, TTurnCustom extends object = Recor
             if (event.mcp_servers_patches.length > 0) {
               await this.store.patchMCPServers({ ...scope, mcp_servers: event.mcp_servers_patches }, transaction);
             }
-            await this.store.appendToEvents({ ...scope, events: [event.event] }, transaction);
+            await this.store.appendToEvents(
+              { ...scope, events: [event.event, ...event.tool_approval_events] },
+              transaction,
+            );
             await this.store.markTurnInboundEventsConsumed(
               {
                 ...scope,
@@ -729,6 +732,7 @@ export class TurnHandle<TTransaction = never, TTurnCustom extends object = Recor
           }),
         );
         yield event.event;
+        yield* event.tool_approval_events;
         return;
       }
 
@@ -852,7 +856,7 @@ export class TurnHandle<TTransaction = never, TTurnCustom extends object = Recor
               {
                 ...scope,
                 thread_id: event.thread_id,
-                model: { name: event.model.name, effort: event.model.params.reasoning_effort },
+                model: { name: event.model.name, effort: event.model.params?.reasoning_effort ?? null },
               },
               transaction,
             );

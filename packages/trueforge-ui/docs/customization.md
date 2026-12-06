@@ -53,14 +53,15 @@ Public override surface (primitives stay theme/CSS — not slots):
 - **Layout / composer:** `Accordion`, `AccordionSummary`, `AccordionDetails`,
   `ComposerShell`, `ComposerLeftSection`, `ComposerRightSection`,
   `ComposerSendButton`, `DraftComposerLeftSection`,
-  `DraftComposerRightSection`, `DraftCompositeSelector`, `DraftModelSelector`,
+  `DraftComposerRightSection`, `DraftCompositeSelector`,
+  `DraftComposerActionsMenu`, `DraftModelSelector`,
   `ThreadRootShell`, `ThreadViewportShell`,
   `ThreadComposerAreaShell`, `MessageGroup`, `ScrollToBottomButton`,
   `MessageListSkeleton`, `WelcomeScreen`
 - **Messages / content:** `AssistantMessageBubble`, `UserMessageBubble`,
   `UserMessageEdit`, `UserMessageActionBar`, `MessageActionBar`,
   `MessageErrorBanner`, `MessageIndicator`, `MessageTimestamp`, `Markdown`,
-  `SyntaxHighlighter`, `OpenUiFenceBlock`, `SandboxArtifactDownload`,
+  `MarkdownTable`, `SyntaxHighlighter`, `OpenUiFenceBlock`, `SandboxArtifactDownload`,
   `ChatFileDownload`, `MonacoEditorCore`, `CodeEditor`
 - **Thread list:** `ThreadListShell`, `ThreadListNewButton`, `ThreadListRow`,
   `ThreadListRowSkeleton`, `ThreadListEmptyState`, `HistoryLoader`,
@@ -80,6 +81,9 @@ Public override surface (primitives stay theme/CSS — not slots):
 - **Tools / prompts:** `ToolCallCard`, `ToolCallContentBlock`,
   `ToolApprovalBar`, `ToolGroupCard`, `SubAgentCard`, `SandboxToolCallCard`,
   `AgentStepsCard`, `ReasoningCard`, `AskUserPrompt`, `McpAuthPrompt`
+- **First-run onboarding:** `Onboarding`, `OnboardingFrame`,
+  `OnboardingStepper`, `OnboardingStepFooter`, `OnboardingOptionLabel`,
+  `OnboardingConnectorRow`
 
 ## URL routing (`withRouter`)
 

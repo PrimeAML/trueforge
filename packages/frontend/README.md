@@ -16,7 +16,7 @@ Built on:
 [`App.tsx`](src/App.tsx) owns product chrome only:
 
 - auth gate / welcome / logout (`authFetch`, `authSession`)
-- boot: first model → `defaultAgentSpec`, `initialSettingsOpen`
+- boot: first model → `defaultAgentSpec`; with no models, `TrueForgeUI` shows its first-run onboarding (connect a model, then optional MCPs)
 - `<TrueForgeUI server={{ type: 'trueforge', baseUrl: '/', fetch: authAwareFetch }} />`
 
 Chat, agent library, and settings catalogs are composed inside the UI SDK plugin —
@@ -38,7 +38,8 @@ Open `http://localhost:3000`: Vite serves the UI from source (edits hot-reload) 
 proxies `/api/*` to `VITE_SERVER_URL` (default `http://localhost:8790`).
 `FRONTEND_PORT` moves Vite off `:3000`. Vite uses `strictPort` — if that port is
 already bound, dev exits instead of picking another. Proxy wiring lives in
-[`vite.config.ts`](vite.config.ts).
+[`vite.config.ts`](vite.config.ts). The Artifacts page shows when the server
+reports `artifacts.status=enabled` (from the `ARTIFACTS` env feature flag).
 
 `predev` / `prebuild` / `pretypecheck` build `@truefoundry/trueforge-sdk` and
 `@truefoundry/trueforge-ui` first so clean checkouts do not rely on stale `dist/`.

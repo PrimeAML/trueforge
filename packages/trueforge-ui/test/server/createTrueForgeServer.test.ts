@@ -23,7 +23,7 @@ describe('createTrueForgeServer', () => {
       data: {
         sandbox: { enabled: true, environments: { enabled: true } },
         skill: { enabled: true },
-        auto: autoNotConfigured,
+        autoModelRouting: autoNotConfigured,
         sessionSharing: tenantSessionSharing,
       },
     };
@@ -90,7 +90,7 @@ describe('createTrueForgeServer', () => {
 
     await server.saveAgent({
       agentName: 'my-agent',
-      agentSpec: { model: { name: 'p/m' } },
+      agentSpec: { model: { type: 'fixed', name: 'p/m' } },
       intent: 'create',
     });
     expect(saveAgent).toHaveBeenCalled();
@@ -194,7 +194,7 @@ describe('createTrueForgeServer', () => {
         data: {
           sandbox: { enabled: false, environments: { enabled: false } },
           skill: { enabled: false },
-          auto: autoNotConfigured,
+          autoModelRouting: autoNotConfigured,
           sessionSharing: tenantSessionSharing,
         },
       }),

@@ -1,11 +1,12 @@
 import { OpenAPIHono, type RouteHandler } from '@hono/zod-openapi';
+import { MIN_AUTO_CANDIDATE_MODELS } from '@truefoundry/trueforge-core/core';
 import type { Context } from 'hono';
 import type { ResolveRequestContext } from '../auth/identity';
 import { enabledTenantModelRouting, trueFoundryModelRouting } from '../config';
 import type { ConfigurationRecord, IConfigurationStore } from '../db/configurationStore';
 import type { IModelProviderStore } from '../db/modelProviderStore';
 import { getConfigurationRoute, patchConfigurationRoute } from '../routes/configurationRoutes';
-import { describeUncoveredCandidateCategories } from '../runtime/autoModelRouting';
+import { validateAutoCandidateModels } from '../runtime/autoModelRouting';
 import {
   DEFAULT_CONFIGURATION_MANIFEST,
   type AutoModelRoutingConfiguration,
@@ -15,6 +16,8 @@ import {
   type ConfigurationManifestPatch,
   type UpdateConfigurationRequest,
 } from '../schemas/configuration';
+
+const MIN_CANDIDATE_MODELS_TO_ENABLE_MESSAGE = `Choose at least ${String(MIN_AUTO_CANDIDATE_MODELS)} candidate models before turning on auto model routing.`;
 
 export interface ConfigurationRouterDeps {
   resolveConfigurationStore: (c: Context) => IConfigurationStore;
@@ -77,37 +80,37 @@ export function createConfigurationRouter(deps: ConfigurationRouterDeps) {
     const body: UpdateConfigurationRequest = c.req.valid('json');
     const requestContext = deps.resolveRequestContext(c);
     const store = deps.resolveConfigurationStore(c);
-    const candidateModels = body.manifest.auto_model_routing?.candidate_models;
-    if (candidateModels !== undefined) {
-      const accessibleModels = await deps
-        .resolveModelProviderStore(c)
-        .listModels({ tenant_id: requestContext.tenant_id });
-      const accessible = new Set(accessibleModels.map(model => model.name));
-      if (candidateModels.some(name => !accessible.has(name))) {
+    // A tenant with nothing saved starts from the defaults without a row being written, so a rejected patch leaves none.
+    const current =
+      (await store.getConfiguration(requestContext.tenant_id))?.manifest ?? DEFAULT_CONFIGURATION_MANIFEST;
+    const manifest = applyPatch({ current, patch: body.manifest });
+
+    // Auto is never on without a valid list; turning it off or patching other switches skips this check.
+    const autoPatch = body.manifest.auto_model_routing;
+    if (autoPatch?.candidate_models !== undefined || autoPatch?.enabled === true) {
+      if (enabledTenantModelRouting(trueFoundryModelRouting(), requestContext.tenant_id) === undefined) {
+        return c.json({ error: { message: 'Model routing is not enabled for this tenant.' } }, 400);
+      }
+      const { candidate_models } = manifest.auto_model_routing;
+      if (candidate_models.length < MIN_AUTO_CANDIDATE_MODELS) {
+        return c.json({ error: { message: MIN_CANDIDATE_MODELS_TO_ENABLE_MESSAGE } }, 400);
+      }
+      const rejection = await validateAutoCandidateModels({
+        names: candidate_models,
+        tenant_id: requestContext.tenant_id,
+        modelProviderStore: deps.resolveModelProviderStore(c),
+      });
+      if (rejection?.type === 'inaccessible') {
         return c.json(
           { error: { message: 'You do not have access to all candidate models in the provided list.' } },
           400,
         );
       }
-      // Categories only exist where model routing is set up for the tenant.
-      if (enabledTenantModelRouting(trueFoundryModelRouting(), requestContext.tenant_id)) {
-        const chosen = new Set(candidateModels);
-        const uncovered = describeUncoveredCandidateCategories(
-          accessibleModels.filter(model => chosen.has(model.name)),
-        );
-        if (uncovered !== undefined) {
-          return c.json({ error: { message: uncovered } }, 400);
-        }
+      if (rejection !== undefined) {
+        return c.json({ error: { message: rejection.message } }, 400);
       }
     }
-    const current = await store.getOrCreateConfiguration({
-      tenant_id: requestContext.tenant_id,
-      default_manifest: DEFAULT_CONFIGURATION_MANIFEST,
-    });
-    const record = await store.upsertConfiguration({
-      tenant_id: requestContext.tenant_id,
-      manifest: applyPatch({ current: current.manifest, patch: body.manifest }),
-    });
+    const record = await store.upsertConfiguration({ tenant_id: requestContext.tenant_id, manifest });
     return c.json({ data: toConfiguration(record) }, 200);
   };
 

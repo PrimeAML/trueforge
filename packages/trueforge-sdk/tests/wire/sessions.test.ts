@@ -12,7 +12,7 @@ describe("SessionsClient", () => {
         const rawResponseBody = {
             data: [
                 {
-                    agent: { spec: { model: { name: "name" } }, type: "inline" },
+                    agent: { spec: { model: { name: "name", type: "fixed" } }, type: "inline" },
                     created_at: "created_at",
                     created_by_subject: {
                         subject_display_name: "subject_display_name",
@@ -46,6 +46,7 @@ describe("SessionsClient", () => {
                         spec: {
                             model: {
                                 name: "name",
+                                type: "fixed",
                             },
                         },
                         type: "inline",
@@ -112,7 +113,7 @@ describe("SessionsClient", () => {
         const rawRequestBody = { agent: { name: "name" } };
         const rawResponseBody = {
             data: {
-                agent: { spec: { model: { name: "name" } }, type: "inline" },
+                agent: { spec: { model: { name: "name", type: "fixed" } }, type: "inline" },
                 created_at: "created_at",
                 created_by_subject: {
                     subject_display_name: "subject_display_name",
@@ -149,6 +150,7 @@ describe("SessionsClient", () => {
                     spec: {
                         model: {
                             name: "name",
+                            type: "fixed",
                         },
                     },
                     type: "inline",
@@ -263,7 +265,7 @@ describe("SessionsClient", () => {
 
         const rawResponseBody = {
             data: {
-                agent: { spec: { model: { name: "name" } }, type: "inline" },
+                agent: { spec: { model: { name: "name", type: "fixed" } }, type: "inline" },
                 created_at: "created_at",
                 created_by_subject: {
                     subject_display_name: "subject_display_name",
@@ -295,6 +297,7 @@ describe("SessionsClient", () => {
                     spec: {
                         model: {
                             name: "name",
+                            type: "fixed",
                         },
                     },
                     type: "inline",
@@ -404,7 +407,7 @@ describe("SessionsClient", () => {
         const rawRequestBody = {};
         const rawResponseBody = {
             data: {
-                agent: { spec: { model: { name: "name" } }, type: "inline" },
+                agent: { spec: { model: { name: "name", type: "fixed" } }, type: "inline" },
                 created_at: "created_at",
                 created_by_subject: {
                     subject_display_name: "subject_display_name",
@@ -437,6 +440,7 @@ describe("SessionsClient", () => {
                     spec: {
                         model: {
                             name: "name",
+                            type: "fixed",
                         },
                     },
                     type: "inline",
@@ -566,6 +570,7 @@ describe("SessionsClient", () => {
                         subject_id: "subject_id",
                         subject_type: "subject_type",
                     },
+                    files_metadata: { entry_point: "entry_point", is_dir: true, size_bytes: 1 },
                     id: "id",
                     name: "name",
                     updated_at: "2024-01-15T09:30:00Z",
@@ -590,6 +595,11 @@ describe("SessionsClient", () => {
                         subjectDisplayName: "subject_display_name",
                         subjectId: "subject_id",
                         subjectType: "subject_type",
+                    },
+                    filesMetadata: {
+                        entryPoint: "entry_point",
+                        isDir: true,
+                        sizeBytes: 1,
                     },
                     id: "id",
                     name: "name",

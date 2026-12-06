@@ -26,6 +26,7 @@ function CatalogProbe() {
       <output data-testid="skills">{catalog.skills.map(skill => skill.name).join(',')}</output>
       <output data-testid="connectors">{catalog.connectors.map(connector => connector.name).join(',')}</output>
       <output data-testid="loading">{String(catalog.loading)}</output>
+      <output data-testid="models-settled">{String(catalog.modelsSettled)}</output>
       <output data-testid="error">{catalog.error ?? ''}</output>
     </div>
   );
@@ -59,7 +60,7 @@ function deferred<T>() {
 describe('DraftCatalogProvider', () => {
   it('does not enable sandbox merely because the capability is available for New Agent', () => {
     const update = reconcileDraftSandbox({
-      agentSpec: { model: { name: 'model' } },
+      agentSpec: { model: { type: 'fixed' as const, name: 'model' } },
       sandboxEnabled: true,
       kind: 'agent',
     });
@@ -69,7 +70,7 @@ describe('DraftCatalogProvider', () => {
 
   it('enables sandbox on New Chat when the capability is available', () => {
     const update = reconcileDraftSandbox({
-      agentSpec: { model: { name: 'model' } },
+      agentSpec: { model: { type: 'fixed' as const, name: 'model' } },
       sandboxEnabled: true,
       kind: 'chat',
     });
@@ -81,7 +82,7 @@ describe('DraftCatalogProvider', () => {
 
   it('disables sandbox on New Chat when the capability becomes unavailable', () => {
     const update = reconcileDraftSandbox({
-      agentSpec: { model: { name: 'model' }, config: { sandbox: { enabled: true } } },
+      agentSpec: { model: { type: 'fixed' as const, name: 'model' }, config: { sandbox: { enabled: true } } },
       sandboxEnabled: false,
       kind: 'chat',
     });
@@ -94,14 +95,14 @@ describe('DraftCatalogProvider', () => {
   it('does not update an active draft whose sandbox already matches capabilities', () => {
     expect(
       reconcileDraftSandbox({
-        agentSpec: { model: { name: 'model' }, config: { sandbox: { enabled: true } } },
+        agentSpec: { model: { type: 'fixed' as const, name: 'model' }, config: { sandbox: { enabled: true } } },
         sandboxEnabled: true,
         kind: 'agent',
       }),
     ).toEqual({});
     expect(
       reconcileDraftSandbox({
-        agentSpec: { model: { name: 'model' }, config: { sandbox: { enabled: true } } },
+        agentSpec: { model: { type: 'fixed' as const, name: 'model' }, config: { sandbox: { enabled: true } } },
         sandboxEnabled: true,
         kind: 'chat',
       }),
@@ -109,7 +110,7 @@ describe('DraftCatalogProvider', () => {
   });
 
   it('does not update an active draft while sandbox capabilities are unavailable', () => {
-    const agentSpec = { model: { name: 'model' }, config: { sandbox: { enabled: true } } };
+    const agentSpec = { model: { type: 'fixed' as const, name: 'model' }, config: { sandbox: { enabled: true } } };
 
     expect(reconcileDraftSandbox({ agentSpec, sandboxEnabled: undefined, kind: 'agent' })).toEqual({});
     expect(reconcileDraftSandbox({ agentSpec, sandboxEnabled: null, kind: 'agent' })).toEqual({});
@@ -120,7 +121,7 @@ describe('DraftCatalogProvider', () => {
   it('prunes unavailable remembered choices and falls back to the live model catalog', () => {
     const update = reconcileDraftSpecPreferences({
       agentSpec: {
-        model: { name: 'removed/model' },
+        model: { type: 'fixed' as const, name: 'removed/model' },
         skills: [{ name: 'Available skill' }, { name: 'Removed skill' }],
         mcpServers: [{ name: 'Available MCP' }, { name: 'Removed MCP' }],
       },
@@ -139,16 +140,69 @@ describe('DraftCatalogProvider', () => {
     });
 
     expect(update).toEqual({
-      model: { name: 'live/model', params: { reasoningEffort: 'low' } },
+      model: { type: 'fixed' as const, name: 'live/model', params: { reasoningEffort: 'low' } },
       skills: [{ name: 'Available skill' }],
       mcpServers: [{ name: 'Available MCP' }],
+    });
+  });
+
+  it('keeps a stored chat model that left the catalog', () => {
+    const update = reconcileDraftSpecPreferences({
+      agentSpec: {
+        model: { type: 'fixed' as const, name: 'removed/model', params: { reasoningEffort: 'low' } },
+        skills: [{ name: 'Removed skill' }],
+      },
+      models: [
+        {
+          id: 'live/model',
+          name: 'live/model',
+          provider: { name: 'Live' },
+          properties: { reasoningEfforts: ['low'] },
+        },
+      ],
+      skills: [],
+      connectors: [],
+      skillsEnabled: true,
+      isAutoModelKept: false,
+      replaceMissingModel: false,
+    });
+
+    expect(update.model).toBeUndefined();
+    expect(update.skills).toEqual([]);
+  });
+
+  describe('Auto model', () => {
+    const live: ModelSelection = {
+      id: 'live/model',
+      name: 'live/model',
+      provider: { name: 'Live' },
+      properties: {},
+    };
+    const reconcile = (kept: boolean) =>
+      reconcileDraftSpecPreferences({
+        agentSpec: { model: { type: 'auto', candidateModels: ['a/one', 'a/two', 'a/three', 'a/four'] } },
+        models: [live],
+        skills: [],
+        connectors: [],
+        skillsEnabled: true,
+        isAutoModelKept: kept,
+      });
+
+    it('keeps an Auto draft while Auto can be picked', () => {
+      expect(reconcile(true)).toEqual({});
+    });
+
+    it('falls back to a catalog model once Auto can no longer be picked', () => {
+      expect(reconcile(false)).toEqual({
+        model: { type: 'fixed', name: 'live/model' },
+      });
     });
   });
 
   it('prunes MCP mounts missing from the complete connector catalog', () => {
     const update = reconcileDraftSpecPreferences({
       agentSpec: {
-        model: { name: 'live/model' },
+        model: { type: 'fixed' as const, name: 'live/model' },
         mcpServers: [{ name: 'Available MCP' }, { name: 'Removed MCP' }],
       },
       models: [{ id: 'live/model', name: 'live/model', provider: { name: 'Live' }, properties: {} }],
@@ -164,7 +218,7 @@ describe('DraftCatalogProvider', () => {
   it('clears remembered skills when skills are unavailable', () => {
     const update = reconcileDraftSpecPreferences({
       agentSpec: {
-        model: { name: 'live/model' },
+        model: { type: 'fixed' as const, name: 'live/model' },
         skills: [{ name: 'Skill' }],
       },
       models: [],
@@ -180,7 +234,7 @@ describe('DraftCatalogProvider', () => {
   it('restores the catalog display name for post-turn FQN skill mounts', () => {
     const update = reconcileDraftSpecPreferences({
       agentSpec: {
-        model: { name: 'live/model' },
+        model: { type: 'fixed' as const, name: 'live/model' },
         skills: [{ name: 'agent-skill:acme/team/echo:3', preload: false }],
       },
       models: [{ id: 'live/model', name: 'live/model', provider: { name: 'Live' }, properties: {} }],
@@ -199,7 +253,7 @@ describe('DraftCatalogProvider', () => {
     const skills = [{ name: 'agent-skill:acme/team/echo:2' }];
     const update = reconcileDraftSpecPreferences({
       agentSpec: {
-        model: { name: 'live/model' },
+        model: { type: 'fixed' as const, name: 'live/model' },
         skills,
       },
       models: [{ id: 'live/model', name: 'live/model', provider: { name: 'Live' }, properties: {} }],
@@ -215,7 +269,7 @@ describe('DraftCatalogProvider', () => {
   it('still prunes skill mounts missing from the catalog', () => {
     const update = reconcileDraftSpecPreferences({
       agentSpec: {
-        model: { name: 'live/model' },
+        model: { type: 'fixed' as const, name: 'live/model' },
         skills: [{ name: 'agent-skill:acme/team/echo:3' }, { name: 'agent-skill:acme/team/gone:1' }],
       },
       models: [{ id: 'live/model', name: 'live/model', provider: { name: 'Live' }, properties: {} }],
@@ -234,7 +288,7 @@ describe('DraftCatalogProvider', () => {
     const emptySkills: object[] = [];
     const update = reconcileDraftSpecPreferences({
       agentSpec: {
-        model: { name: 'live/model' },
+        model: { type: 'fixed' as const, name: 'live/model' },
         skills: emptySkills,
       },
       models: [],
@@ -303,6 +357,37 @@ describe('DraftCatalogProvider', () => {
     expect(screen.getByTestId('skills')).toHaveTextContent('Release notes');
     expect(screen.getByTestId('connectors')).toHaveTextContent('GitHub');
     expect(screen.getByTestId('error')).toBeEmptyDOMElement();
+  });
+
+  it('marks models settled once the model list resolves, even while skills and connectors still load', async () => {
+    const skills = deferred<AgentSkill[]>();
+    const connectors = deferred<ConnectorState[]>();
+    const server = createMockAgentUIServer({
+      getModels: async () => [{ id: 'gpt-4.1', name: 'openai/gpt-4.1', provider: { name: 'OpenAI' }, properties: {} }],
+      getSkills: () => skills.promise,
+      getMcp: () => connectors.promise,
+    });
+
+    render(
+      <ServerProvider server={server}>
+        <DraftCatalogProvider>
+          <CatalogProbe />
+        </DraftCatalogProvider>
+      </ServerProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load catalog' }));
+
+    await waitFor(() => expect(screen.getByTestId('models')).toHaveTextContent('openai/gpt-4.1'));
+    expect(screen.getByTestId('loading')).toHaveTextContent('true');
+    expect(screen.getByTestId('models-settled')).toHaveTextContent('true');
+
+    await act(async () => {
+      skills.resolve([]);
+      connectors.resolve([]);
+      await Promise.all([skills.promise, connectors.promise]);
+    });
+    await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'));
   });
 
   it('surfaces catalog failures and leaves loading state', async () => {

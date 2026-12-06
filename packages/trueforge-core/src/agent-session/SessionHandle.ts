@@ -3,14 +3,9 @@
  */
 import { AgentHarnessError } from '../core/errors';
 import { newEventId, type TurnUserEvent, type UserMessage } from '../core/events/schema';
+import { AUTO_MODEL } from '../core/llm/model';
 import { routingConversation } from '../core/modelRouting/conversation';
-import {
-  CONVERSATION_ROUTING_INSTRUCTIONS,
-  ROOT_ROUTING_CATEGORIES,
-  SUBAGENT_ROUTING_CATEGORIES,
-  TASK_ROUTING_INSTRUCTIONS,
-} from '../core/modelRouting/question';
-import { AUTO_MODEL, type RouteInput } from '../core/modelRouting/router';
+import type { RouteInput } from '../core/modelRouting/router';
 import type { AgentDefinition } from '../core/runtime/AgentDefinition';
 import { modelSnapshotFromAgent } from '../core/runtime/AgentModel';
 import { AgentThread } from '../core/runtime/AgentThread';
@@ -121,6 +116,18 @@ function threadsRecordFromMap(threads: Map<string, AgentThread>): Record<string,
 // synthesizes it; later turns always carry it in the previous snapshot.
 function threadIdsForCurrentTurn(snapshot: TurnSnapshot | undefined): string[] {
   return snapshot ? Object.keys(snapshot.threads) : [MAIN_THREAD_ID];
+}
+
+/** The models a thread may be routed to: the spec's own candidates, else the tenant's. */
+function routingCandidateModels({
+  spec,
+  resolver,
+}: {
+  spec: AgentSpec;
+  resolver: Pick<ITurnResourceResolver, 'routingCandidateModels'>;
+}): readonly string[] {
+  const own = spec.model.type === AUTO_MODEL ? spec.model.candidate_models : [];
+  return own.length > 0 ? own : resolver.routingCandidateModels;
 }
 
 export class SessionHandle<
@@ -464,7 +471,7 @@ export class SessionHandle<
     const tracing = input.resolver.createTracing();
     const agent = this.session.agent;
     const spec = agent.type === 'inline' ? agent.spec : await input.resolver.resolveAgentSpec({ agent_id: agent.id });
-    if (spec.model.name === AUTO_MODEL && !input.resolver.autoModelRouterAvailable) {
+    if (spec.model.type === AUTO_MODEL && !input.resolver.autoModelRouterAvailable) {
       throw new AgentHarnessError('auto_model_unavailable', 'Auto mode is turned off for this tenant');
     }
     const sandbox = await input.resolver.resolveSandbox({
@@ -532,7 +539,7 @@ export class SessionHandle<
     });
 
     const mainThreadModel: ModelSnapshot | null =
-      spec.model.name === AUTO_MODEL
+      spec.model.type === AUTO_MODEL
         ? null
         : { name: spec.model.name, effort: spec.model.params?.reasoning_effort ?? null };
     return { orchestrator, agentThreads, mainThreadModel };
@@ -617,9 +624,10 @@ export class SessionHandle<
       ...builtinsFromSpec({
         spec: input.spec,
         isChild,
-        sandboxAvailable: Boolean(input.sandbox),
+        sandbox: input.sandbox,
         tracing: input.tracing,
         webSearchProvider: input.resolver.webSearchProvider,
+        artifactsProvider: input.resolver.artifactsProvider,
         logger: input.resolver.logger,
       }),
       ...(extraCapabilities ?? []),
@@ -687,9 +695,10 @@ export class SessionHandle<
         ...builtinsFromSpec({
           spec: input.spec,
           isChild: true,
-          sandboxAvailable: Boolean(input.sandbox),
+          sandbox: input.sandbox,
           tracing: input.tracing,
           webSearchProvider: input.resolver.webSearchProvider,
+          artifactsProvider: input.resolver.artifactsProvider,
           logger: input.resolver.logger,
         }),
         ...(extraCapabilities ?? []),
@@ -721,11 +730,7 @@ export class SessionHandle<
     };
   }
 
-  /**
-   * A root runs on the model its spec names; an auto root routes on a new turn and resumes on its saved model. A
-   * subagent routes when it is created and resumes on its saved model, running on the model it was asked for, else
-   * the root's, when neither applies.
-   */
+  /** Returns the callback that resolves the model this thread runs on. */
   private threadModelResolver(input: {
     resolver: ITurnResourceResolver<TTurnCustom>;
     spec: AgentSpec;
@@ -741,21 +746,25 @@ export class SessionHandle<
   }): AgentThreadConstructorInput['resolveModel'] {
     const { resolver, spec, threadId, request } = input;
     const previousThread = input.previous?.snapshot.threads[threadId];
-    const saved = previousThread?.model ?? undefined;
+    const savedModel = previousThread?.model ?? undefined;
+    // A new auto root routes on the conversation; a resumed one keeps its saved model. A named root uses its spec.
     if (input.isRoot) {
-      const routes = spec.model.name === AUTO_MODEL && !input.resuming;
+      const { model: specModel } = spec;
+      const routes = specModel.type === AUTO_MODEL && !input.resuming;
       const routingInput: RouteInput | undefined = routes
         ? {
             threadId: MAIN_THREAD_ID,
             input: routingConversation(previousThread?.context ?? [], input.userMessage ?? []),
-            instructions: CONVERSATION_ROUTING_INSTRUCTIONS,
-            categories: ROOT_ROUTING_CATEGORIES,
+            kind: 'conversation',
+            current: savedModel,
+            candidateModels: routingCandidateModels({ spec, resolver }),
           }
         : undefined;
-      const model = spec.model.name === AUTO_MODEL && input.resuming ? saved : undefined;
-      return () => resolver.resolveModel({ spec, model, routingInput });
+      const carriedModel = specModel.type === AUTO_MODEL && input.resuming ? savedModel : undefined;
+      return () => resolver.resolveModel({ spec, carriedModel, routingInput });
     }
-    const requested = request?.model === undefined ? undefined : { name: request.model, effort: null };
+    const subagentModelOverride = request?.model === undefined ? undefined : { name: request.model, effort: null };
+    // A new subagent routes on its task, falling back to the parent's model override, then the root's model.
     if (previousThread === undefined) {
       if (request === undefined) {
         throw new Error(`Unreachable: subagent ${threadId} was created without a request`);
@@ -764,11 +773,18 @@ export class SessionHandle<
       const routingInput: RouteInput = {
         threadId,
         input: `Name: ${request.name}\n\nTask:\n${request.input}`,
-        instructions: TASK_ROUTING_INSTRUCTIONS,
-        categories: SUBAGENT_ROUTING_CATEGORIES,
+        kind: 'task',
+        candidateModels: routingCandidateModels({ spec, resolver }),
       };
-      return () => resolver.resolveModel({ spec, model: requested ?? input.rootModel, routingInput });
+      return () =>
+        resolver.resolveModel({ spec, carriedModel: subagentModelOverride ?? input.rootModel, routingInput });
     }
-    return () => resolver.resolveModel({ spec, model: saved ?? requested ?? input.rootModel, routingInput: undefined });
+    // A subagent that already ran does not route again: saved model, then the parent's override, then the root's model.
+    return () =>
+      resolver.resolveModel({
+        spec,
+        carriedModel: savedModel ?? subagentModelOverride ?? input.rootModel,
+        routingInput: undefined,
+      });
   }
 }
