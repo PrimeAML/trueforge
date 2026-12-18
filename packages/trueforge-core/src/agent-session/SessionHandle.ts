@@ -137,13 +137,16 @@ export class SessionHandle<
 > {
   private readonly store: ISessionStore<TTransaction, TSessionCustom, TTurnCustom>;
   private session: SessionRecord<TSessionCustom>;
+  private readonly rootIdentity: string | undefined;
 
   constructor(options: {
     store: ISessionStore<TTransaction, TSessionCustom, TTurnCustom>;
     session: SessionRecord<TSessionCustom>;
+    rootIdentity?: string | undefined;
   }) {
     this.store = options.store;
     this.session = options.session;
+    this.rootIdentity = options.rootIdentity;
   }
 
   get session_id(): string {
@@ -660,6 +663,7 @@ export class SessionHandle<
       lastUsedModel: input.previousThreadSnapshot?.model ?? null,
       tracing: input.tracing,
       logger: input.resolver.logger,
+      ...(this.rootIdentity === undefined ? {} : { rootIdentity: this.rootIdentity }),
     });
   }
 
@@ -726,6 +730,7 @@ export class SessionHandle<
         lastUsedModel: null,
         tracing: input.tracing,
         logger: input.resolver.logger,
+        ...(this.rootIdentity === undefined ? {} : { rootIdentity: this.rootIdentity }),
       });
     };
   }

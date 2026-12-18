@@ -601,7 +601,10 @@ async function createServerRuntime<TTransaction>(persistence: ServerPersistence<
   });
   const requestReplyRouter = new RequestReplyRouter();
   const eventSubscriptions = new EventSubscriptionRegistry<TurnStreamingEvent>(redis?.client);
-  const sessions = new Sessions({ sessionStore });
+  const sessions = new Sessions({
+    sessionStore,
+    ...(configuration.AGENT_ROOT_PROMPT === undefined ? {} : { rootIdentity: configuration.AGENT_ROOT_PROMPT }),
+  });
 
   const oidc = isOidcConfigured(configuration) ? configuration.OIDC : undefined;
   if (oidc) {

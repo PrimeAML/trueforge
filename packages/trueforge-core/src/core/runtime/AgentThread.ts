@@ -475,6 +475,8 @@ function tryParseToolArgs(args: string | undefined): Record<string, unknown> {
 export class AgentThread {
   readonly threadId: string;
   readonly parent?: AgentParent | undefined;
+  /** Host rule appended after user instructions. Applies to root agents and sub-agents. */
+  private readonly rootIdentity: string | undefined;
   readonly definition: AgentDefinition;
   /** Undefined until the thread first runs and resolves it. */
   private resolved: ModelResolution | undefined = undefined;
@@ -525,6 +527,7 @@ export class AgentThread {
     this.context = input.context ? [...input.context] : [];
     this.title = input.title;
     this.parent = input.parent;
+    this.rootIdentity = input.rootIdentity;
     this.currentContextUsage = input.currentContextUsage ?? getEmptyCurrentContextUsage();
     this.agentInfo = input.agentInfo;
     this.preComputedCompletion = input.preComputedCompletion;
@@ -589,6 +592,11 @@ export class AgentThread {
     }
     if (!this.parent && userInstruction?.trim()) {
       builder.addSection('user-instructions', userInstruction.trim(), true);
+    }
+    // After user instructions so a saved agent's own text cannot outrank the host rule.
+    // Sub-agents get it too, or a delegated off-topic question is answered and passed back.
+    if (this.rootIdentity) {
+      builder.addSection('host-policy', this.rootIdentity, true);
     }
     return builder.build();
   }

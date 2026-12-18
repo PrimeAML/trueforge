@@ -83,6 +83,14 @@ export interface PostgresSslConfig {
   rejectUnauthorized?: boolean;
 }
 
+function blankToUndefined(raw: string | undefined): string | undefined {
+  const trimmed = raw?.trim();
+  if (trimmed === undefined || trimmed.length === 0) {
+    return undefined;
+  }
+  return trimmed;
+}
+
 function getEnv(key: string, options?: GetEnvOptions): string | undefined {
   const value = process.env[key];
   if (value !== undefined) {
@@ -921,6 +929,11 @@ export interface SharedServerConfiguration {
   /** Max parallel sub-agents per turn. Env: `MAX_PARALLEL_SUB_AGENTS`. Default 10. */
   MAX_PARALLEL_SUB_AGENTS: number;
   /**
+   * Appended after each agent's own instructions, including sub-agents. Empty or unset adds nothing.
+   * Env: `AGENT_ROOT_PROMPT`.
+   */
+  AGENT_ROOT_PROMPT: string | undefined;
+  /**
    * TTL for a running turn's resumable event stream.
    * Env: `TURN_STREAM_TTL_SECONDS`. Default execution timeout + 300.
    */
@@ -1393,6 +1406,7 @@ const shared: SharedServerConfiguration = {
     raw: getEnv('MAX_PARALLEL_SUB_AGENTS'),
     defaultValue: DEFAULT_MAX_PARALLEL_SUB_AGENTS,
   }),
+  AGENT_ROOT_PROMPT: blankToUndefined(getEnv('AGENT_ROOT_PROMPT')),
   TURN_STREAM_TTL_SECONDS: parsePositiveInt({
     envKey: 'TURN_STREAM_TTL_SECONDS',
     raw: getEnv('TURN_STREAM_TTL_SECONDS'),

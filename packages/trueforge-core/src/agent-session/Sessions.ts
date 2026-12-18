@@ -31,9 +31,14 @@ export class Sessions<
   TTurnCustom extends object = Record<string, never>,
 > {
   private readonly store: ISessionStore<TTransaction, TSessionCustom, TTurnCustom>;
+  private readonly rootIdentity: string | undefined;
 
-  constructor(deps: { sessionStore: ISessionStore<TTransaction, TSessionCustom, TTurnCustom> }) {
+  constructor(deps: {
+    sessionStore: ISessionStore<TTransaction, TSessionCustom, TTurnCustom>;
+    rootIdentity?: string | undefined;
+  }) {
     this.store = deps.sessionStore;
+    this.rootIdentity = deps.rootIdentity;
   }
 
   /**
@@ -58,6 +63,7 @@ export class Sessions<
     return new SessionHandle({
       store: this.store,
       session: record,
+      ...(this.rootIdentity === undefined ? {} : { rootIdentity: this.rootIdentity }),
     });
   }
 
@@ -73,6 +79,7 @@ export class Sessions<
     return new SessionHandle({
       store: this.store,
       session: record,
+      ...(this.rootIdentity === undefined ? {} : { rootIdentity: this.rootIdentity }),
     });
   }
 
@@ -90,6 +97,7 @@ export class Sessions<
     return new SessionHandle({
       store: this.store,
       session: record,
+      ...(this.rootIdentity === undefined ? {} : { rootIdentity: this.rootIdentity }),
     });
   }
 
@@ -107,6 +115,7 @@ export class Sessions<
     return new SessionHandle({
       store: this.store,
       session: record,
+      ...(this.rootIdentity === undefined ? {} : { rootIdentity: this.rootIdentity }),
     });
   }
 

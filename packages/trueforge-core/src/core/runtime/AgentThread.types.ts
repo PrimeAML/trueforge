@@ -256,6 +256,8 @@ export interface AgentThreadConstructorInput {
   capabilityState?: CapabilityState | undefined;
   /** Model this thread last ran on. Null when it has not run before. */
   lastUsedModel: ModelSnapshot | null;
+  /** Host rule appended after user instructions, including on sub-agents. */
+  rootIdentity?: string | undefined;
   tracing: AgentTracing;
   logger: Logger;
 }
